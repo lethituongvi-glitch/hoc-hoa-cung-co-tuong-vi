@@ -1,0 +1,26 @@
+# Bí mật và cấu hình riêng từng máy
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Phụ thuộc và kết quả build
+node_modules/
+dist/
+dist-mock/
+*.tsbuildinfo
+
+# Kết quả kiểm thử
+test-results/
+playwright-report/
+screenshots/
+
+# Hệ điều hành / trình soạn thảo
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.log
