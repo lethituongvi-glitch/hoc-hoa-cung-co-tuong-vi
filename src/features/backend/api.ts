@@ -215,7 +215,7 @@ export async function deleteExamSet(id: string): Promise<void> {
     await teacherFetch(`exam_sets?id=eq.${encodeURIComponent(id)}`, { method: 'DELETE' });
   } catch (err) {
     if (err instanceof HttpError && err.status === 409) {
-      throw new Error('Bộ đề này đã có bài nộp nên không xóa được. Bạn có thể ngừng mở nó cho học sinh.');
+      throw new Error('Bộ đề này đã có bài nộp nên không xóa được. Bạn có thể ngừng mở nó cho học sinh.', { cause: err });
     }
     throw err;
   }

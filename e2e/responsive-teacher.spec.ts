@@ -85,3 +85,24 @@ for (const size of [
     await page.screenshot({ path: `screenshots/${size.name}-teacher-detail.png`, fullPage: true });
   });
 }
+
+for (const size of [
+  { name: '375', width: 375, height: 812 },
+  { name: '768', width: 768, height: 1024 },
+  { name: '1280', width: 1280, height: 900 },
+]) {
+  test(`giáo viên: tab Bộ đề, tải Excel và xem trước (${size.name}px)`, async ({ page }) => {
+    await page.setViewportSize({ width: size.width, height: size.height });
+    await mockAll(page);
+    await page.goto('/#/giao-vien');
+    await page.getByLabel('Email').fill('gv@truong.vn');
+    await page.getByLabel('Mật khẩu').fill('dung');
+    await page.getByRole('button', { name: 'Đăng nhập' }).click();
+    await page.getByRole('tab', { name: 'Bộ đề' }).click();
+    await page.getByLabel('Chọn file Excel').setInputFiles('public/mau-de-cuong.xlsx');
+    await expect(page.getByText('Đọc được 5 câu')).toBeVisible();
+    const f = await audit(page, `${size.name} bộ đề`, size.width);
+    expect(f.overflow, f.overflow.join('\n')).toEqual([]);
+    await page.screenshot({ path: `screenshots/${size.name}-teacher-exams.png`, fullPage: true });
+  });
+}

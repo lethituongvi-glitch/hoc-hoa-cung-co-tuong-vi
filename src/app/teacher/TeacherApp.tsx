@@ -4,24 +4,39 @@ import { Card } from '../../components/ui/Card';
 import {
   AuthError,
   getTeacherToken,
+  listExamSets,
   listSubmissions,
   teacherSignOut,
 } from '../../features/backend/api';
 import { isBackendConfigured } from '../../features/backend/config';
 import type { StoredSubmission } from '../../features/backend/mapping';
+import { BUILTIN_EXAM } from '../../features/exams/builtin';
+import type { ExamRecord } from '../../features/exams/types';
+import { ExamManager } from './ExamManager';
 import { LoginForm } from './LoginForm';
 import { SubmissionDetail } from './SubmissionDetail';
 import { SubmissionList } from './SubmissionList';
 
+type Data = { items: StoredSubmission[]; exams: ExamRecord[] };
 type Load =
   | { state: 'loading' }
   | { state: 'error'; message: string }
-  | { state: 'ready'; items: StoredSubmission[] };
+  | ({ state: 'ready' } & Data);
+
+type Tab = 'submissions' | 'exams';
+
+/** Tải bộ đề trước để biết cách chấm từng bài nộp, rồi tải bài nộp. */
+async function fetchAll(): Promise<Data> {
+  const exams = await listExamSets();
+  const items = await listSubmissions(exams.map((r) => r.exam));
+  return { items, exams };
+}
 
 export function TeacherApp() {
   const [signedIn, setSignedIn] = useState(() => getTeacherToken() !== null);
   const [load, setLoad] = useState<Load>({ state: 'loading' });
   const [openId, setOpenId] = useState<string | null>(null);
+  const [tab, setTab] = useState<Tab>('submissions');
 
   const handleFailure = useCallback((err: unknown) => {
     if (err instanceof AuthError) {
@@ -33,15 +48,21 @@ export function TeacherApp() {
 
   const refresh = () => {
     setLoad({ state: 'loading' });
-    listSubmissions().then((items) => setLoad({ state: 'ready', items }), handleFailure);
+    fetchAll().then((data) => setLoad({ state: 'ready', ...data }), handleFailure);
   };
+
+  /** Tải lại không đổi sang màn hình "đang tải" (giữ nguyên phần xem trước đang mở). */
+  const reloadQuietly = useCallback(async () => {
+    const data = await fetchAll();
+    setLoad({ state: 'ready', ...data });
+  }, []);
 
   useEffect(() => {
     if (!signedIn || !isBackendConfigured) return;
     let cancelled = false;
-    listSubmissions().then(
-      (items) => {
-        if (!cancelled) setLoad({ state: 'ready', items });
+    fetchAll().then(
+      (data) => {
+        if (!cancelled) setLoad({ state: 'ready', ...data });
       },
       (err: unknown) => {
         if (!cancelled) handleFailure(err);
@@ -70,6 +91,10 @@ export function TeacherApp() {
 
   const opened =
     load.state === 'ready' && openId ? load.items.find((s) => s.id === openId) : undefined;
+  const examTitles: Record<string, string> =
+    load.state === 'ready'
+      ? Object.fromEntries([[BUILTIN_EXAM.id, BUILTIN_EXAM.title], ...load.exams.map((r) => [r.exam.id, r.exam.title])])
+      : {};
 
   return (
     <main id="main" className="teacher-wrap">
@@ -88,7 +113,34 @@ export function TeacherApp() {
         </Button>
       </div>
 
-      {load.state === 'loading' && <p role="status">Đang tải bài nộp…</p>}
+      {!opened && (
+        <div className="tabs" role="tablist" aria-label="Chức năng">
+          <button
+            type="button"
+            role="tab"
+            id="tab-submissions"
+            aria-selected={tab === 'submissions'}
+            aria-controls="panel-main"
+            className="tab"
+            onClick={() => setTab('submissions')}
+          >
+            Bài nộp
+          </button>
+          <button
+            type="button"
+            role="tab"
+            id="tab-exams"
+            aria-selected={tab === 'exams'}
+            aria-controls="panel-main"
+            className="tab"
+            onClick={() => setTab('exams')}
+          >
+            Bộ đề
+          </button>
+        </div>
+      )}
+
+      {load.state === 'loading' && <p role="status">Đang tải dữ liệu…</p>}
       {load.state === 'error' && (
         <Card className="stack" role="alert">
           <p>{load.message}</p>
@@ -97,22 +149,32 @@ export function TeacherApp() {
           </div>
         </Card>
       )}
-      {load.state === 'ready' &&
-        (opened ? (
-          <SubmissionDetail
-            key={opened.id}
-            submission={opened}
-            onBack={() => setOpenId(null)}
-            onSaved={(updated) =>
-              setLoad({
-                state: 'ready',
-                items: load.items.map((s) => (s.id === updated.id ? updated : s)),
-              })
-            }
-          />
-        ) : (
-          <SubmissionList submissions={load.items} onOpen={setOpenId} />
-        ))}
+      {load.state === 'ready' && (
+        <div id="panel-main" role="tabpanel" aria-labelledby={tab === 'exams' ? 'tab-exams' : 'tab-submissions'}>
+          {opened ? (
+            <SubmissionDetail
+              key={opened.id}
+              submission={opened}
+              onBack={() => setOpenId(null)}
+              onSaved={(updated) =>
+                setLoad({
+                  ...load,
+                  items: load.items.map((s) => (s.id === updated.id ? updated : s)),
+                })
+              }
+            />
+          ) : tab === 'exams' ? (
+            <ExamManager
+              records={load.exams}
+              submissions={load.items}
+              onChanged={reloadQuietly}
+              onAuthExpired={() => setSignedIn(false)}
+            />
+          ) : (
+            <SubmissionList submissions={load.items} examTitles={examTitles} onOpen={setOpenId} />
+          )}
+        </div>
+      )}
     </main>
   );
 }

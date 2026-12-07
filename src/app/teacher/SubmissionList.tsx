@@ -7,12 +7,16 @@ import { formatNumber } from '../../lib/format';
 
 interface SubmissionListProps {
   submissions: StoredSubmission[];
+  /** Tên bộ đề theo mã, để lọc bài nộp theo bộ đề. */
+  examTitles?: Record<string, string>;
   onOpen: (id: string) => void;
 }
 
-export function SubmissionList({ submissions, onOpen }: SubmissionListProps) {
+export function SubmissionList({ submissions, examTitles = {}, onOpen }: SubmissionListProps) {
   const classId = useId();
   const searchId = useId();
+  const examFilterId = useId();
+  const [examId, setExamId] = useState('');
   const [cls, setCls] = useState('');
   const [search, setSearch] = useState('');
   const [onlyPending, setOnlyPending] = useState(false);
@@ -27,7 +31,10 @@ export function SubmissionList({ submissions, onOpen }: SubmissionListProps) {
     [submissions],
   );
 
+  const examIds = useMemo(() => [...new Set(submissions.map((s) => s.examId))], [submissions]);
+
   const visible = rows.filter(({ sub, totals }) => {
+    if (examId && sub.examId !== examId) return false;
     if (cls && sub.className !== cls) return false;
     if (onlyPending && totals.essayPending === 0) return false;
     if (search && !sub.studentName.toLowerCase().includes(search.trim().toLowerCase())) return false;
@@ -47,6 +54,21 @@ export function SubmissionList({ submissions, onOpen }: SubmissionListProps) {
   return (
     <div className="stack">
       <div className="teacher-bar">
+        {examIds.length > 1 && (
+          <div className="field">
+            <label htmlFor={examFilterId} className="field-label">
+              Bộ đề
+            </label>
+            <select id={examFilterId} className="input" value={examId} onChange={(e) => setExamId(e.target.value)}>
+              <option value="">Tất cả bộ đề</option>
+              {examIds.map((id) => (
+                <option key={id} value={id}>
+                  {examTitles[id] ?? 'Bộ đề không còn trên máy chủ'}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
         <div className="field">
           <label htmlFor={classId} className="field-label">
             Lớp

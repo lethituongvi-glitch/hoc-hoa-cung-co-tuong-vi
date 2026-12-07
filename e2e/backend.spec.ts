@@ -18,6 +18,12 @@ async function mockCorsPreflight(page: Page) {
     if (route.request().method() === 'OPTIONS') await route.fulfill({ status: 204, headers: cors });
     else await route.fallback();
   });
+  // Mặc định chưa có bộ đề nào được mở: học sinh dùng đề có sẵn, giáo viên thấy danh sách bộ đề rỗng.
+  await page.route(`${MOCK}/rest/v1/exam_sets*`, (route) =>
+    route.request().method() === 'OPTIONS'
+      ? route.fallback()
+      : route.fulfill({ status: 200, headers: json, body: '[]' }),
+  );
 }
 
 async function completeShortExam(page: Page) {
