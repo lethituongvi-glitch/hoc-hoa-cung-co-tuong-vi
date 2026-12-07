@@ -1,4 +1,4 @@
-import { TOPIC_LABELS } from '../../features/questions/types';
+import { topicLabel } from '../../features/questions/types';
 import { formatPercent } from '../../lib/format';
 import type { TopicStat } from '../../lib/scoring';
 import { Icon } from '../ui/Icon';
@@ -34,7 +34,7 @@ export function TopicStats({ stats }: { stats: TopicStat[] }) {
       {sorted.map((s) => (
         <li key={s.topic} className="topic-row" data-topic={s.topic}>
           <span className="topic-row__name">
-            {TOPIC_LABELS[s.topic]}{' '}
+            {topicLabel(s.topic)}{' '}
             <span className="text-muted">
               ({s.graded < s.total ? `${s.total} câu, ${s.total - s.graded} câu chờ giáo viên chấm` : `${s.total} câu`})
             </span>
@@ -50,7 +50,7 @@ export function TopicStats({ stats }: { stats: TopicStat[] }) {
           <ProgressBar
             value={Math.round((s.accuracy ?? 0) * 100)}
             max={100}
-            label={`Độ chính xác chủ đề ${TOPIC_LABELS[s.topic]}`}
+            label={`Độ chính xác chủ đề ${topicLabel(s.topic)}`}
           />
         </li>
       ))}

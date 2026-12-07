@@ -44,7 +44,7 @@ describe('sanitizeSession – bài đã nộp', () => {
 
 describe('practiceReducer', () => {
   it('trả lời, xoá đáp án rỗng, gắn cờ, chuyển câu, nộp bài', () => {
-    let s = practiceReducer(null, { type: 'start', id: 'x', student: { fullName: 'Lê Thị Tường Vi', className: '12A2' }, questionIds: ['I-01', 'I-02'], kind: 'all', now: 1 })!;
+    let s = practiceReducer(null, { type: 'start', id: 'x', examId: 'builtin', student: { fullName: 'Lê Thị Tường Vi', className: '12A2' }, questionIds: ['I-01', 'I-02'], kind: 'all', now: 1 })!;
     s = practiceReducer(s, { type: 'answer', id: 'I-01', value: 'A' })!;
     expect(s.answers['I-01']).toBe('A');
     s = practiceReducer(s, { type: 'answer', id: 'I-01', value: '' })!;

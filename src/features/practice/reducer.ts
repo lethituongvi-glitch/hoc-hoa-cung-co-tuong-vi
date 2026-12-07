@@ -6,6 +6,7 @@ export type PracticeAction =
   | {
       type: 'start';
       id: string;
+      examId: string;
       student: Student;
       questionIds: string[];
       kind: SessionKind;
@@ -29,6 +30,7 @@ export function practiceReducer(state: Session | null, action: PracticeAction): 
       return {
         version: 2,
         id: action.id,
+        examId: action.examId,
         student: action.student,
         kind: action.kind,
         questionIds: action.questionIds,

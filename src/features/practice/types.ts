@@ -8,6 +8,8 @@ export type SyncStatus = 'none' | 'pending' | 'synced' | 'failed';
 
 export interface Session {
   version: 2;
+  /** Bộ đề của bài làm này (đề có sẵn: 'builtin'). Bài cũ không có trường này thì coi là đề có sẵn. */
+  examId: string;
   /** Mã bài nộp (UUID), dùng để gửi lên server không bị trùng khi gửi lại. */
   id: string;
   student: Student;

@@ -24,12 +24,16 @@ export const questionById: ReadonlyMap<string, Question> = new Map(
 
 export const SECTION_ORDER: SectionId[] = ['I', 'II', 'III', 'IV'];
 
-export function countBySection(): Record<SectionId, number> {
+export function countBySection(questions: Question[]): Record<SectionId, number> {
   const counts: Record<SectionId, number> = { I: 0, II: 0, III: 0, IV: 0 };
-  for (const q of allQuestions) counts[q.section] += 1;
+  for (const q of questions) counts[q.section] += 1;
   return counts;
 }
 
-export function filterQuestions(sections: SectionId[], topics: TopicId[]): Question[] {
-  return allQuestions.filter((q) => sections.includes(q.section) && topics.includes(q.topic));
+export function filterQuestions(
+  questions: Question[],
+  sections: SectionId[],
+  topics: TopicId[],
+): Question[] {
+  return questions.filter((q) => sections.includes(q.section) && topics.includes(q.topic));
 }

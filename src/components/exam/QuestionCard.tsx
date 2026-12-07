@@ -1,5 +1,5 @@
 import type { Question } from '../../features/questions/types';
-import { SECTION_LABELS, TOPIC_LABELS } from '../../features/questions/types';
+import { SECTION_LABELS, topicLabel } from '../../features/questions/types';
 import type { Answer, TrueFalseAnswer } from '../../lib/answers';
 import { Button } from '../ui/Button';
 import { ChemText } from '../ui/ChemText';
@@ -43,7 +43,7 @@ export function QuestionCard({
             Câu {question.number}
           </h2>
           <p className="question__meta">
-            {SECTION_LABELS[question.section]} · {TOPIC_LABELS[question.topic]}
+            {SECTION_LABELS[question.section]} · {topicLabel(question.topic)}
           </p>
         </div>
         {onToggleFlag && (

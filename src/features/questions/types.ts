@@ -1,6 +1,7 @@
 export type SectionId = 'I' | 'II' | 'III' | 'IV';
 
-export type TopicId = 'ester-lipid' | 'carbohydrate' | 'nitrogen' | 'polymer' | 'electrochem';
+/** Mã chủ đề. Đề có sẵn dùng mã ngắn (xem TOPIC_LABELS); đề nhập từ Excel dùng luôn tên chủ đề. */
+export type TopicId = string;
 
 export type QuestionType = 'mcq_single' | 'true_false_group' | 'short_answer' | 'essay';
 
@@ -73,10 +74,15 @@ export const SECTION_LABELS: Record<SectionId, string> = {
   IV: 'Phần IV. Tự luận',
 };
 
-export const TOPIC_LABELS: Record<TopicId, string> = {
+export const TOPIC_LABELS: Record<string, string> = {
   'ester-lipid': 'Ester – Lipid',
   carbohydrate: 'Carbohydrate',
   nitrogen: 'Hợp chất chứa nitrogen',
   polymer: 'Polymer và vật liệu',
   electrochem: 'Pin điện và điện hóa',
 };
+
+/** Tên hiển thị của chủ đề; chủ đề không có trong bảng nhãn thì dùng chính mã (tên) đó. */
+export function topicLabel(topic: TopicId): string {
+  return TOPIC_LABELS[topic] ?? topic;
+}

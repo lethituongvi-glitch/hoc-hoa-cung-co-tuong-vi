@@ -5,17 +5,15 @@ import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { Icon } from '../components/ui/Icon';
 import { ProgressBar } from '../components/ui/ProgressBar';
 import {
-  EXAM_TITLE,
-  EXAM_YEAR,
   SECTION_LABELS,
   SECTION_ORDER,
-  TOPIC_LABELS,
-  allQuestions,
   countBySection,
   filterQuestions,
+  topicLabel,
   type SectionId,
   type TopicId,
 } from '../features/questions';
+import type { ExamSet } from '../features/exams/types';
 import { usePractice } from '../features/practice/usePractice';
 import { isAnswered } from '../lib/answers';
 import {
@@ -29,7 +27,6 @@ import { loadLastStudent, saveLastStudent } from '../features/practice/storage';
 import './app.css';
 
 type Mode = 'all' | 'custom';
-const TOPIC_ORDER = Object.keys(TOPIC_LABELS) as TopicId[];
 
 function toggle<T>(list: T[], item: T): T[] {
   return list.includes(item) ? list.filter((x) => x !== item) : [...list, item];
@@ -41,11 +38,25 @@ interface StartScreenProps {
   onStarted: () => void;
 }
 
-export function StartScreen({ onResume, onViewResult, onStarted }: StartScreenProps) {
-  const { session, questions, dispatch, notice, dismissNotice, storageAvailable } = usePractice();
+export function StartScreen(props: StartScreenProps) {
+  const { activeExam } = usePractice();
+  // key: khi bộ đề vừa tải xong thì dựng lại form với danh sách chủ đề của bộ đề đó
+  return <StartForm key={activeExam?.id ?? 'loading'} exam={activeExam} {...props} />;
+}
+
+function StartForm({
+  exam,
+  onResume,
+  onViewResult,
+  onStarted,
+}: StartScreenProps & { exam: ExamSet | null }) {
+  const { session, questions, dispatch, notice, dismissNotice, storageAvailable, examError, retryExamLoad } =
+    usePractice();
+  const examQuestions = useMemo(() => exam?.questions ?? [], [exam]);
+  const topicOrder = useMemo(() => [...new Set(examQuestions.map((q) => q.topic))], [examQuestions]);
   const [mode, setMode] = useState<Mode>('all');
   const [sections, setSections] = useState<SectionId[]>(SECTION_ORDER);
-  const [topics, setTopics] = useState<TopicId[]>(TOPIC_ORDER);
+  const [topics, setTopics] = useState<TopicId[]>(topicOrder);
   const [confirm, setConfirm] = useState<'start' | 'reset' | null>(null);
   const [last] = useState(loadLastStudent);
   const [fullName, setFullName] = useState(last?.fullName ?? '');
@@ -54,16 +65,16 @@ export function StartScreen({ onResume, onViewResult, onStarted }: StartScreenPr
   const nameId = useId();
   const classId = useId();
 
-  const sectionCounts = useMemo(() => countBySection(), []);
+  const sectionCounts = useMemo(() => countBySection(examQuestions), [examQuestions]);
   const topicCounts = useMemo(() => {
-    const counts = {} as Record<TopicId, number>;
-    for (const t of TOPIC_ORDER) counts[t] = allQuestions.filter((q) => q.topic === t).length;
+    const counts: Record<TopicId, number> = {};
+    for (const t of topicOrder) counts[t] = examQuestions.filter((q) => q.topic === t).length;
     return counts;
-  }, []);
+  }, [topicOrder, examQuestions]);
 
   const selected = useMemo(
-    () => (mode === 'all' ? allQuestions : filterQuestions(sections, topics)),
-    [mode, sections, topics],
+    () => (mode === 'all' ? examQuestions : filterQuestions(examQuestions, sections, topics)),
+    [mode, examQuestions, sections, topics],
   );
 
   const inProgress = session?.status === 'in_progress' ? session : null;
@@ -74,10 +85,12 @@ export function StartScreen({ onResume, onViewResult, onStarted }: StartScreenPr
 
   const begin = () => {
     const student = { fullName: normalizeName(fullName), className: normalizeClass(className) };
+    if (!exam) return;
     saveLastStudent(student);
     dispatch({
       type: 'start',
       id: crypto.randomUUID(),
+      examId: exam.id,
       student,
       questionIds: selected.map((q) => q.id),
       kind: mode,
@@ -103,9 +116,10 @@ export function StartScreen({ onResume, onViewResult, onStarted }: StartScreenPr
       </div>
       <main id="main" className="page">
         <div className="page__lead">
-          <h1>{EXAM_TITLE}</h1>
+          <h1>{exam?.title ?? 'Luyện tập Hóa học'}</h1>
           <p>
-            {EXAM_YEAR} · {allQuestions.length} câu · Bài làm tự lưu trên trình duyệt này
+            {exam ? `${exam.year ? `${exam.year} · ` : ''}${examQuestions.length} câu · ` : ''}
+            Bài làm tự lưu trên trình duyệt này
           </p>
         </div>
 
@@ -156,10 +170,27 @@ export function StartScreen({ onResume, onViewResult, onStarted }: StartScreenPr
           </Card>
         )}
 
+        {!exam ? (
+          <Card className="stack" role={examError ? 'alert' : 'status'}>
+            {examError ? (
+              <>
+                <p>{examError}</p>
+                <div>
+                  <Button variant="primary" onClick={retryExamLoad}>
+                    Thử lại
+                  </Button>
+                </div>
+              </>
+            ) : (
+              <p>Đang tải đề…</p>
+            )}
+          </Card>
+        ) : (
+          <>
         <Card className="stack">
           <h2>Cấu trúc đề</h2>
           <ul className="count-list">
-            {SECTION_ORDER.map((id) => (
+            {SECTION_ORDER.filter((id) => sectionCounts[id] > 0).map((id) => (
               <li key={id}>
                 <strong>{sectionCounts[id]} câu</strong>
                 <span>{SECTION_LABELS[id]}</span>
@@ -226,7 +257,7 @@ export function StartScreen({ onResume, onViewResult, onStarted }: StartScreenPr
                 onChange={() => setMode('all')}
               />
               <strong>Làm toàn bộ</strong>
-              <span>Đủ {allQuestions.length} câu của đề cương</span>
+              <span>Đủ {examQuestions.length} câu của đề cương</span>
             </label>
             <label className="mode-option">
               <input
@@ -245,7 +276,7 @@ export function StartScreen({ onResume, onViewResult, onStarted }: StartScreenPr
             <div className="stack">
               <fieldset className="filter-group">
                 <legend>Phần</legend>
-                {SECTION_ORDER.map((id) => (
+                {SECTION_ORDER.filter((id) => sectionCounts[id] > 0).map((id) => (
                   <label key={id} className="check">
                     <input
                       type="checkbox"
@@ -260,7 +291,7 @@ export function StartScreen({ onResume, onViewResult, onStarted }: StartScreenPr
               </fieldset>
               <fieldset className="filter-group">
                 <legend>Chủ đề</legend>
-                {TOPIC_ORDER.map((id) => (
+                {topicOrder.map((id) => (
                   <label key={id} className="check">
                     <input
                       type="checkbox"
@@ -268,7 +299,7 @@ export function StartScreen({ onResume, onViewResult, onStarted }: StartScreenPr
                       onChange={() => setTopics((t) => toggle(t, id))}
                     />
                     <span>
-                      {TOPIC_LABELS[id]} ({topicCounts[id]} câu)
+                      {topicLabel(id)} ({topicCounts[id]} câu)
                     </span>
                   </label>
                 ))}
@@ -286,6 +317,8 @@ export function StartScreen({ onResume, onViewResult, onStarted }: StartScreenPr
             </Button>
           </div>
         </Card>
+          </>
+        )}
       </main>
 
       <ConfirmDialog

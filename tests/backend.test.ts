@@ -7,6 +7,7 @@ import type { Session } from '../src/features/practice/types';
 const session: Session = {
   version: 2,
   id: '11111111-1111-4111-8111-111111111111',
+  examId: 'builtin',
   student: { fullName: 'Lê Thị Tường Vi', className: '12A2' },
   kind: 'all',
   questionIds: ['I-01', 'III-02', 'IV-01'],

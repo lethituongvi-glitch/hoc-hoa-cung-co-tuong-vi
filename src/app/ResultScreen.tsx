@@ -6,7 +6,6 @@ import { Card } from '../components/ui/Card';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { Icon } from '../components/ui/Icon';
 import { isBackendConfigured } from '../features/backend/config';
-import { EXAM_TITLE } from '../features/questions';
 import { usePractice } from '../features/practice/usePractice';
 import { formatNumber } from '../lib/format';
 import { scoreSession } from '../lib/scoring';
@@ -59,7 +58,7 @@ function SyncNotice() {
 }
 
 export function ResultScreen({ onReview, onHome, onRetryStarted }: ResultScreenProps) {
-  const { session, questions, dispatch } = usePractice();
+  const { session, exam, questions, dispatch } = usePractice();
   const [confirmNew, setConfirmNew] = useState(false);
 
   const score = useMemo(
@@ -80,7 +79,7 @@ export function ResultScreen({ onReview, onHome, onRetryStarted }: ResultScreenP
             {session.student.fullName} · Lớp {session.student.className}
           </p>
           <p>
-            {session.kind === 'retry' ? 'Làm lại các câu sai' : EXAM_TITLE} · {questions.length} câu
+            {session.kind === 'retry' ? 'Làm lại các câu sai' : (exam?.title ?? 'Đề cương')} · {questions.length} câu
           </p>
         </div>
 
@@ -131,6 +130,7 @@ export function ResultScreen({ onReview, onHome, onRetryStarted }: ResultScreenP
               dispatch({
                 type: 'start',
                 id: crypto.randomUUID(),
+                examId: session.examId,
                 student: session.student,
                 questionIds: wrongIds,
                 kind: 'retry',

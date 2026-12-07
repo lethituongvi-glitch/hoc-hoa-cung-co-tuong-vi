@@ -1,4 +1,5 @@
-import { questionById } from '../questions';
+import { BUILTIN_EXAM_ID, type ExamIndex } from '../exams/types';
+import { resolveExamIndex } from '../exams/registry';
 import { isValidAnswerShape, type AnswerMap } from '../../lib/answers';
 import { hasErrors, validateStudent, type Student } from '../../lib/student';
 import type { Session, SessionKind, SyncStatus } from './types';
@@ -37,7 +38,10 @@ export function isStorageAvailable(): boolean {
 }
 
 /** Kiểm tra và làm sạch dữ liệu thô; trả về null nếu không dùng được. */
-export function sanitizeSession(raw: unknown): Session | null {
+export function sanitizeSession(
+  raw: unknown,
+  resolve: (examId: string) => ExamIndex | undefined = resolveExamIndex,
+): Session | null {
   if (raw === null || typeof raw !== 'object') return null;
   const r = raw as Record<string, unknown>;
   if (r.version !== 2) return null;
@@ -45,6 +49,10 @@ export function sanitizeSession(raw: unknown): Session | null {
   if (!KINDS.includes(r.kind as SessionKind)) return null;
   if (r.status !== 'in_progress' && r.status !== 'submitted') return null;
   if (!Array.isArray(r.questionIds)) return null;
+
+  const examId = typeof r.examId === 'string' && r.examId !== '' ? r.examId : BUILTIN_EXAM_ID;
+  const questionById = resolve(examId)?.byId;
+  if (!questionById) return null;
 
   const stu = r.student as Partial<Student> | null;
   if (!stu || typeof stu.fullName !== 'string' || typeof stu.className !== 'string') return null;
@@ -76,6 +84,7 @@ export function sanitizeSession(raw: unknown): Session | null {
   return {
     version: 2,
     id: r.id,
+    examId,
     student: { fullName: stu.fullName, className: stu.className },
     kind: r.kind as SessionKind,
     questionIds,

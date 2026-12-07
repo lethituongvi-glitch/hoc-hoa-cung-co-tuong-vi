@@ -8,13 +8,12 @@ import { Card } from '../components/ui/Card';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { Dialog } from '../components/ui/Dialog';
 import { isBackendConfigured } from '../features/backend/config';
-import { EXAM_TITLE } from '../features/questions';
 import { usePractice } from '../features/practice/usePractice';
 import { isAnswered } from '../lib/answers';
 import './app.css';
 
 export function ExamScreen({ onExit }: { onExit: () => void }) {
-  const { session, questions, dispatch } = usePractice();
+  const { session, exam, questions, dispatch } = usePractice();
   const [navOpen, setNavOpen] = useState(false);
   const [submitOpen, setSubmitOpen] = useState(false);
 
@@ -42,7 +41,7 @@ export function ExamScreen({ onExit }: { onExit: () => void }) {
   const total = questions.length;
   const done = total - unanswered;
 
-  const title = session.kind === 'retry' ? 'Làm lại các câu sai' : EXAM_TITLE;
+  const title = session.kind === 'retry' ? 'Làm lại các câu sai' : (exam?.title ?? 'Đề cương');
 
   const nav = (
     <QuestionNav
