@@ -109,14 +109,18 @@ export function SubmissionList({ submissions, onOpen }: SubmissionListProps) {
                 return (
                   <tr key={sub.id}>
                     <th scope="row">{sub.studentName}</th>
-                    <td>{sub.className}</td>
-                    <td>{sub.submittedAt ? new Date(sub.submittedAt).toLocaleString('vi-VN') : ''}</td>
-                    <td>
+                    <td data-label="Lớp">{sub.className}</td>
+                    <td data-label="Nộp lúc">
+                      {sub.submittedAt ? new Date(sub.submittedAt).toLocaleString('vi-VN') : ''}
+                    </td>
+                    <td data-label="Trắc nghiệm">
                       {formatNumber(totals.autoEarned)}/{formatNumber(totals.autoMax)}
                     </td>
-                    <td>{done ? `${formatNumber(totals.essayEarned)}/${formatNumber(totals.essayMax)}` : 'Chưa chấm'}</td>
-                    <td>{done ? `${formatNumber(totals.total)}/${formatNumber(totals.max)}` : '—'}</td>
-                    <td>
+                    <td data-label="Tự luận">
+                      {done ? `${formatNumber(totals.essayEarned)}/${formatNumber(totals.essayMax)}` : 'Chưa chấm'}
+                    </td>
+                    <td data-label="Tổng">{done ? `${formatNumber(totals.total)}/${formatNumber(totals.max)}` : '—'}</td>
+                    <td className="submissions-table__action">
                       <Button onClick={() => onOpen(sub.id)}>{done ? 'Xem / sửa điểm' : 'Chấm bài'}</Button>
                     </td>
                   </tr>

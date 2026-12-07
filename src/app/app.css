@@ -251,6 +251,8 @@
   min-width: 180px;
 }
 .table-scroll {
+  /* Giữ chữ ẩn (.visually-hidden, position:absolute) trong khung cuộn, không làm cả trang tràn ngang */
+  position: relative;
   overflow-x: auto;
   border: 1px solid var(--color-border);
   border-radius: var(--radius-control);
@@ -274,6 +276,70 @@
 .submissions-table tbody tr:last-child td {
   border-bottom: 0;
 }
+/* Điện thoại: mỗi bài nộp là một thẻ, không phải vuốt ngang mới thấy điểm và nút Chấm bài */
+@media (max-width: 980px) {
+  .teacher-bar .field,
+  .teacher-bar .btn {
+    flex: 1 1 100%;
+  }
+  .table-scroll {
+    border: 0;
+    background: transparent;
+    overflow-x: visible;
+  }
+  .submissions-table,
+  .submissions-table tbody,
+  .submissions-table tr,
+  .submissions-table th,
+  .submissions-table td {
+    display: block;
+    width: 100%;
+  }
+  .submissions-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .submissions-table tbody {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+  .submissions-table tr {
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-control);
+    background: var(--color-surface);
+    padding: var(--space-2) var(--space-3);
+  }
+  .submissions-table th,
+  .submissions-table td {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    border-bottom: 0;
+    padding: var(--space-2) 0;
+  }
+  .submissions-table tbody th {
+    font-size: var(--text-base);
+  }
+  .submissions-table td[data-label] {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+  .submissions-table td[data-label]::before {
+    content: attr(data-label);
+    color: var(--color-muted);
+    flex: none;
+  }
+  .submissions-table__action {
+    padding-top: var(--space-3);
+  }
+  .submissions-table__action .btn {
+    width: 100%;
+  }
+}
 .essay-grade {
   display: flex;
   flex-direction: column;
@@ -296,4 +362,12 @@
 }
 .essay-grade__score .input {
   max-width: 120px;
+}
+
+/* Máy tính bảng: thẻ bài nộp xếp 2 cột */
+@media (min-width: 641px) and (max-width: 980px) {
+  .submissions-table tbody {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
 }
